@@ -1,4 +1,9 @@
 from flask import Blueprint, abort, jsonify, request
+from flask_jwt_extended import (
+    create_access_token,
+    get_jwt_identity,
+    jwt_required,
+)
 from models import Game, User, db
 from schemas import (
     GameCreateSchema,
@@ -57,17 +62,22 @@ def login():
         401,
     )
 
+  access_token = create_access_token(identity=str(user.id))
+
   return (
       jsonify({
           "message": "Login successful!",
+          "access_token": access_token,
           "user_id": user.id,
           "username": user.username,
       }),
       200,
   )
 
-@api_bp.route("/users/<int:user_id>/games", methods=["GET"])
-def get_games(user_id):
+@api_bp.route("/games", methods=["GET"])
+@jwt_required()
+def get_games():
+  user_id = int(get_jwt_identity())
   user = db.session.get(User, user_id)
   if not user:
     abort(404, description=f"User with id {user_id} was not found.")
@@ -80,8 +90,10 @@ def get_games(user_id):
       200,
   )
 
-@api_bp.route("/users/<int:user_id>/games", methods=["POST"])
-def add_game(user_id):
+@api_bp.route("/games", methods=["POST"])
+@jwt_required()
+def add_game():
+  user_id = int(get_jwt_identity())
   user = db.session.get(User, user_id)
   if not user:
     abort(404, description=f"User with id {user_id} was not found.")
@@ -106,8 +118,10 @@ def add_game(user_id):
       201,
   )
 
-@api_bp.route("/users/<int:user_id>/games/<int:game_id>", methods=["PUT"])
-def update_game(user_id, game_id):
+@api_bp.route("/games/<int:game_id>", methods=["PUT"])
+@jwt_required()
+def update_game(game_id):
+  user_id = int(get_jwt_identity())
   game = Game.query.filter_by(id=game_id, user_id=user_id).first()
   if not game:
     abort(
@@ -135,8 +149,10 @@ def update_game(user_id, game_id):
       200,
   )
 
-@api_bp.route("/users/<int:user_id>/games/<int:game_id>", methods=["DELETE"])
-def delete_game(user_id, game_id):
+@api_bp.route("/games/<int:game_id>", methods=["DELETE"])
+@jwt_required()
+def delete_game(game_id):
+  user_id = int(get_jwt_identity())
   game = Game.query.filter_by(id=game_id, user_id=user_id).first()
   if not game:
     abort(

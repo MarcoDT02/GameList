@@ -8,6 +8,7 @@ def app():
     test_config = {
         "TESTING": True,
         "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+        "JWT_SECRET_KEY": "test-secret-key-at-least-32-bytes-long",
     }
     app = create_app(test_config)
 
@@ -24,9 +25,28 @@ def client(app):
 
 
 @pytest.fixture()
-def user_id(client):
-    response = client.post(
+def auth_headers(client):
+    client.post(
         "/api/register",
         json={"username": "gamer_one", "password": "password123"},
     )
-    return response.get_json()["user_id"]
+    response = client.post(
+        "/api/login",
+        json={"username": "gamer_one", "password": "password123"},
+    )
+    token = response.get_json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def other_auth_headers(client):
+    client.post(
+        "/api/register",
+        json={"username": "gamer_two", "password": "password123"},
+    )
+    response = client.post(
+        "/api/login",
+        json={"username": "gamer_two", "password": "password123"},
+    )
+    token = response.get_json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
